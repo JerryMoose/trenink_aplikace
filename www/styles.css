@@ -657,3 +657,5 @@ svg .fill { fill: currentColor; stroke: none; }
 .hi-row.trend > span:nth-child(2) { flex: 1; font-size: 14.5px; }
 .hi-row.trend small { color: var(--ink2); font-weight: 600; }
 .hi-row span:last-child { white-space: nowrap; }
+
+.banner.pend { background: var(--indigo-soft); color: var(--ink); margin: 6px 16px; }
