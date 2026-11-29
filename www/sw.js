@@ -1,7 +1,7 @@
 /* Service worker – aplikace funguje i bez signálu (data se berou z poslední synchronizace). */
-const VERSION = 'denik-v8';
+const VERSION = 'denik-v9';
 const SHELL = ['./', 'index.html', 'styles.css', 'config.js', 'manifest.webmanifest',
-  'js/parser.js', 'js/demo-data.js', 'js/api.js', 'js/timer.js', 'js/icon.js', 'js/app.js',
+  'js/parser.js', 'js/api.js', 'js/timer.js', 'js/icon.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

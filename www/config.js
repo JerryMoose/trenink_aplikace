@@ -1,10 +1,8 @@
 /*
  * Nastavení aplikace
  * ------------------
- * API_URL: adresa nasazeného Google Apps Scriptu (končí na /exec).
- *          Návod je v README.md, krok 2.
- *          Když je prázdné, aplikace běží v DEMO režimu s ukázkovými daty
- *          (na úvodní obrazovce se vybere Linda, Kiki nebo Trenér).
+ * API_URL: adresa nasazeného Google Apps Scriptu (končí na /exec) – ostrý provoz,
+ *          data se čtou a zapisují přímo do Google tabulky.
  */
 window.TD = window.TD || {};
 window.TD.CONFIG = {
@@ -12,7 +10,7 @@ window.TD.CONFIG = {
 
   APP_NAME: 'Tréninkový deník',
 
-  // Šablona hodnocení pro demo (v ostrém provozu ji posílá Code.gs – SABLONA_HODNOCENI).
+  // Záložní šablona hodnocení (správnou posílá Code.gs – SABLONA_HODNOCENI).
   EVAL_TEMPLATE: 'unava po treninku {unava}, sval. bolest/ztuhlost {bolest}, psychika {psychika}, spanek {spanek}',
 
   // Nápověda ke stupnici u hodnocení (zobrazí se ve formuláři). Klidně uprav.
@@ -28,6 +26,6 @@ window.TD.CONFIG = {
   // Kolik dní zpětně hlídat chybějící hodnocení (tlačítkem jdou skrýt tréninky starší než týden).
   MISSING_DAYS: 30,
 
-  // Demo: mají se svěřenkyně navzájem vidět hodnocení? (na serveru se nastavuje v Code.gs)
-  DEMO_SHOW_FRIEND_EVALUATIONS: false
+  // (Zda se svěřenkyně navzájem vidí hodnocení, se nastavuje v Code.gs.)
+  _: 0
 };
