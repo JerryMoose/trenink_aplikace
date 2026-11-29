@@ -1,13 +1,11 @@
 /*
- * Tréninkový deník – komunikace s Google Apps Scriptem (nebo demo režim).
+ * Tréninkový deník – komunikace s Google Apps Scriptem (Google tabulka).
  * Všechny akce jdou přes POST s text/plain tělem (Apps Script tak nepotřebuje CORS preflight).
  */
 (function (root) {
   'use strict';
   var P = root.TD.parser;
   var CFG = root.TD.CONFIG || {};
-
-  function isDemo() { return !CFG.API_URL; }
 
   /* V Android aplikaci jde požadavek přes telefon (most NativeHttp) – žádné potíže s CORS. */
   var nhSeq = 0, nhPending = {};
@@ -52,89 +50,18 @@
   }
   function netErr(msg) { var e = new Error(msg); e.network = true; return e; }
 
-  /* ---------- Demo režim ---------- */
-  var DEMO_USERS = {
-    linda: { login: 'linda', name: 'Linda', role: 'athlete', athlete: 'Linda' },
-    kiki: { login: 'kiki', name: 'Kiki', role: 'athlete', athlete: 'Kiki' },
-    trener: { login: 'trener', name: 'Trenér', role: 'coach', athlete: null }
-  };
-  var DEMO_ORDER = ['linda', 'kiki', 'trener'];
-  function demoStore() { try { return JSON.parse(localStorage.getItem('td.demo.evals') || '{}'); } catch (e) { return {}; } }
-  function demoUserFromToken(token) { return DEMO_USERS[(token || '').replace('demo.', '')]; }
-  function delay(v) { return new Promise(function (res) { setTimeout(function () { res(v); }, 250); }); }
-
-  function demoData(user) {
-    var overrides = demoStore();
-    var sheets = JSON.parse(JSON.stringify(root.TD.DEMO_SHEETS));
-    Object.keys(overrides).forEach(function (k) {
-      var parts = k.split('|');
-      sheets.forEach(function (sh) {
-        var cell = P.findEvalCell(sh.rows, parts[0], parts[1]);
-        if (!cell) return;
-        if (cell.insert) sh.rows.splice(cell.row, 0, []);
-        var row = sh.rows[cell.row];
-        while (row.length <= cell.col) row.push('');
-        row[cell.col] = overrides[k];
-      });
-    });
-    maskFriends(sheets, user, !!CFG.DEMO_SHOW_FRIEND_EVALUATIONS);
-    return { user: user, sheets: sheets, demo: true, fetchedAt: new Date().toISOString() };
-  }
-
-  /** Stejné skrývání jako na serveru: svěřenkyně nevidí hodnocení ostatních. */
-  function maskFriends(sheets, user, showFriends) {
-    if (user.role === 'coach' || showFriends) return;
-    sheets.forEach(function (sh) {
-      var cols = P.athleteColumns(sh.rows[0]);
-      for (var i = 1; i < sh.rows.length; i++) {
-        if (!P.parseDateCell((sh.rows[i] || [])[0])) continue;
-        var next = sh.rows[i + 1];
-        if (!next || P.parseDateCell(next[0])) continue;
-        cols.forEach(function (c) { if (c.name !== user.athlete) next[c.col] = null; });
-      }
-    });
+  function noApi() {
+    var e = new Error('V config.js chybí API_URL (adresa Apps Scriptu).');
+    return Promise.reject(e);
   }
 
   var api = {
-    isDemo: isDemo,
-    /** Seznam účtů pro výběr na úvodní obrazovce (bez hesel). */
-    accounts: function () {
-      if (isDemo()) return delay({ ok: true, accounts: DEMO_ORDER.map(function (k) { return DEMO_USERS[k]; }) });
-      return call('accounts', {});
-    },
-    login: function (login) {
-      if (isDemo()) {
-        var u = DEMO_USERS[(login || '').trim().toLowerCase()];
-        if (!u) return Promise.reject(new Error('Účet nenalezen'));
-        return delay({ ok: true, token: 'demo.' + u.login, user: u });
-      }
-      return call('login', { login: login });
-    },
-    data: function (token) {
-      if (isDemo()) {
-        var u = demoUserFromToken(token);
-        if (!u) { var e = new Error('Přihlášení vypršelo'); e.code = 'auth'; return Promise.reject(e); }
-        return delay(Object.assign({ ok: true }, demoData(u)));
-      }
-      return call('data', { token: token });
-    },
-    saveEval: function (token, payload) {
-      if (isDemo()) {
-        var u = demoUserFromToken(token);
-        var athlete = u.role === 'coach' ? payload.athlete : u.athlete;
-        var text = P.formatEval(payload.values, payload.positive, payload.note, payload.times);
-        var st = demoStore();
-        st[payload.date + '|' + athlete] = text;
-        try { localStorage.setItem('td.demo.evals', JSON.stringify(st)); } catch (e) { }
-        var cellInfo = 'demo';
-        root.TD.DEMO_SHEETS.forEach(function (sh) {
-          var c = P.findEvalCell(sh.rows, payload.date, athlete);
-          if (c) cellInfo = sh.name + '!' + String.fromCharCode(65 + c.col) + (c.row + 1);
-        });
-        return delay({ ok: true, text: text, athlete: athlete, cell: cellInfo });
-      }
-      return call('saveEval', Object.assign({ token: token }, payload));
-    }
+    isDemo: function () { return false; },
+    /** Seznam účtů pro výběr na úvodní obrazovce. */
+    accounts: function () { return CFG.API_URL ? call('accounts', {}) : noApi(); },
+    login: function (login) { return CFG.API_URL ? call('login', { login: login }) : noApi(); },
+    data: function (token) { return CFG.API_URL ? call('data', { token: token }) : noApi(); },
+    saveEval: function (token, payload) { return CFG.API_URL ? call('saveEval', Object.assign({ token: token }, payload)) : noApi(); }
   };
 
   root.TD.api = api;
