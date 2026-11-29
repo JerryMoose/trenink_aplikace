@@ -16,7 +16,7 @@ Data se berou z tabulky **Treninkovy_denik_2026/27**. Tréninky dál píšeš v 
 aplikace_treninky/
 ├─ www/                 ← samotná aplikace (web i obsah APK)
 │  ├─ index.html, styles.css, config.js (← API_URL)
-│  ├─ js/  parser.js · api.js · timer.js · icon.js · app.js · demo-data.js
+│  ├─ js/  parser.js · api.js · timer.js · icon.js · app.js
 │  └─ manifest.webmanifest, sw.js, icons/
 ├─ android/             ← Android aplikace (obal kolem www/, stejně jako u aplikace s počasím)
 ├─ .github/workflows/   ← android.yml (sestaví APK) + web.yml (volitelně web na GitHub Pages)
@@ -28,12 +28,9 @@ aplikace_treninky/
 
 ---
 
-## 0. Vyzkoušet hned (demo)
+## 0. Vyzkoušet na počítači
 
-Otevři `www/index.html` v prohlížeči (dvojklik) – teď už běží **naostro** s tvou tabulkou.
-Kdybys chtěl demo, vymaž v `config.js` `API_URL` (pak běží **demo**
-s daty z listopadu – hodnocení se v demu ukládá jen do prohlížeče).
-
+Otevři `www/index.html` v prohlížeči (dvojklik) – aplikace běží **naostro** s tvou Google tabulkou.
 Nebo přes Docker: `docker compose up` a otevři http://localhost:8080.
 
 ## 1. Backend v Google Apps Scriptu (jednou, ~5 minut)
@@ -63,8 +60,7 @@ Nebo přes Docker: `docker compose up` a otevři http://localhost:8080.
 
 ## 2. Do telefonu (APK přes GitHub) – stejně jako aplikace s počasím
 
-1. **Ostrá data:** do `www/config.js` vlož adresu z kroku 1 (`API_URL: 'https://script.google.com/macros/s/…/exec'`).
-   Bez ní bude APK v **demo režimu** (ukázková data z listopadu) – i to jde na vyzkoušení.
+1. Adresa backendu už je v `www/config.js` – APK poběží rovnou naostro.
 2. Na GitHubu vytvoř nový repozitář, např. `treninky`. Doporučuju **soukromý** (Private) – v `config.js`
    je adresa tvého Apps Scriptu a kdo ji zná, může si vybrat účet a číst tréninky.
 3. *Add file → Upload files* → přetáhni **obsah** složky `aplikace_treninky` (`www`, `android`, `apps-script`,
@@ -134,10 +130,6 @@ holka klepne **Hotovo** a pauza se rozjede sama. 3 s před koncem pípá, na kon
 volitelně hlasové pokyny česky. Pod tím jsou ještě „Jednotlivé časy“ pro rychlý odpočet jedné pauzy.
 
 ## 4b. Aktualizace dat
-
-> **Ukázka (demo) živá data nestahuje** – má v sobě kopii tabulky. Živě se tabulka čte až po napojení
-> na Apps Script (krok 1 a `API_URL` v `config.js`). Potom se každá změna v tabulce v aplikaci objeví
-> při otevření, při stažení prstem dolů, tlačítkem ⟳ nebo samo každé 2 hodiny.
 
 
 Aplikace stahuje tabulku **při každém otevření**, při návratu do aplikace (když jsou data starší 15 min)
