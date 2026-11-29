@@ -108,18 +108,39 @@
       d.evals[it.athlete] = Object.assign(P.parseEval(P.formatEval(it.values, it.positive, it.note, it.times)), { pending: true });
     });
   }
+  /**
+   * Odešle hodnocení uložená bez internetu. Volá se při startu, při každém stažení dat,
+   * po připojení k internetu, při návratu do aplikace a každých 30 s, dokud něco čeká.
+   */
+  var flushing = null;
   function flushOutbox() {
+    if (flushing) return flushing;
     var items = outbox();
     if (!items.length || !S.session) return Promise.resolve(0);
-    var sent = 0;
-    return items.reduce(function (p, it) {
+    var sent = 0, offline = false, token = S.session.token;
+    flushing = items.reduce(function (p, it) {
       return p.then(function () {
-        return api.saveEval(S.session.token, it).then(function () {
+        if (offline) return;
+        return api.saveEval(token, it).then(function () {
           sent++;
           setOutbox(outbox().filter(function (x) { return !(x.date === it.date && x.athlete === it.athlete); }));
-        }, function (e) { if (!e.network) setOutbox(outbox().filter(function (x) { return x !== it && !(x.date === it.date && x.athlete === it.athlete); })); });
+        }, function (e) {
+          if (e.network) { offline = true; return; }      // pořád bez internetu – zkusíme později
+          // server hodnocení odmítl (např. neplatné datum) – nevracet ho do fronty donekonečna
+          setOutbox(outbox().filter(function (x) { return !(x.date === it.date && x.athlete === it.athlete); }));
+          toast('Hodnocení z ' + it.date + ' se nepodařilo zapsat: ' + e.message, 5000);
+        });
       });
-    }, Promise.resolve()).then(function () { if (sent) toast('Odeslala jsem ' + sent + ' uložené hodnocení do tabulky'); return sent; });
+    }, Promise.resolve()).then(function () {
+      flushing = null;
+      if (sent) { toast(sent === 1 ? 'Uložené hodnocení jsem odeslala do tabulky ✓' : 'Uložená hodnocení jsem odeslala do tabulky ✓'); }
+      if (S.store) render();
+      return sent;
+    });
+    return flushing;
+  }
+  function pendingBanner() {
+    return outbox().length ? '<div class="banner pend">⏳ Máš hodnocení, které ještě není v tabulce. Odešle se samo, jakmile budeš online.</div>' : '';
   }
 
   /* ================= Data ================= */
@@ -216,6 +237,7 @@
       '<header class="top" id="top">' + headerInner() + '</header>' +
       (r.view !== 'prehled' && athletes().length > 1 ? athleteTabs(r) : '') +
       (S.error ? '<div class="banner warn">' + esc(S.error) + '</div>' : (navigator.onLine === false ? '<div class="banner warn">Jsi offline – vidíš naposledy stažená data.</div>' : '')) +
+      pendingBanner() +
       '<main id="view" class="view view-' + r.view + '">' + body + '</main>' +
       navBar(r);
     renderOverlay();
@@ -904,7 +926,8 @@
     if (!f || !formReady() || f.saving) return;
     f.saving = true; f.error = ''; renderOverlay();
     var payload = { date: f.date, athlete: f.athlete, values: f.values, positive: f.positive, note: f.note, times: f.times };
-    api.saveEval(S.session.token, payload).then(function (res) {
+    var attempt = navigator.onLine === false ? Promise.reject({ network: true }) : api.saveEval(S.session.token, payload);
+    attempt.then(function (res) {
       var day = getDay(f.date);
       if (day) day.evals[f.athlete] = P.parseEval(res.text || P.formatEval(f.values, f.positive, f.note, f.times));
       closeOverlay(); render();
@@ -1229,6 +1252,9 @@
 
   window.addEventListener('hashchange', function () { if (S.overlay && S.overlay !== 'run') { S.overlay = null; S.form = null; } render(); window.scrollTo(0, 0); });
   window.addEventListener('online', function () { refresh(true); });
+  setInterval(function () {
+    if (S.session && outbox().length && navigator.onLine !== false) flushOutbox().then(function (n) { if (n) refresh(true); });
+  }, 30000);
   window.addEventListener('offline', function () { if (S.store) render(); });
 
   // stažení prstem dolů nahoře na stránce = obnovit data
@@ -1253,7 +1279,8 @@
   function dataAge() { return S.store && S.store.fetchedAt ? Date.now() - new Date(S.store.fetchedAt).getTime() : Infinity; }
   function maybeRefresh(minutes) { if (S.session && !S.loading && dataAge() > minutes * 60000) refresh(true); }
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') maybeRefresh(CFG.RESUME_REFRESH_MINUTES || 15);
+    if (document.visibilityState !== 'visible') return;
+    if (outbox().length) refresh(true); else maybeRefresh(CFG.RESUME_REFRESH_MINUTES || 15);
   });
   setInterval(function () { if (document.visibilityState === 'visible') maybeRefresh(CFG.REFRESH_MINUTES || 120); }, 60000);
 
