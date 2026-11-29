@@ -1,6 +1,6 @@
 // Test backendu s napodobeným Google Sheets. Spuštění: node tests/test-apps-script.js
 const fs = require('fs'), vm = require('vm'), crypto = require('crypto');
-global.window = {}; require('../www/js/demo-data.js');
+global.window = {}; require('./fixture-listopad.js');
 const P = require('../www/js/parser.js');
 const sheetsData = {};
 window.TD.DEMO_SHEETS.forEach(s => { const w = Math.max(...s.rows.map(r => r.length)); sheetsData[s.name] = s.rows.map(r => { const x = r.slice(); while (x.length < w) x.push(''); return x; }); });

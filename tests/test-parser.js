@@ -1,7 +1,7 @@
 // Spuštění: node tests/test-parser.js
 const P = require('../www/js/parser.js');
 global.window = {};
-require('../www/js/demo-data.js');
+require('./fixture-listopad.js');
 const sheets = window.TD.DEMO_SHEETS;
 const { athletes, days } = P.parseSheets(sheets);
 let fail = 0;
