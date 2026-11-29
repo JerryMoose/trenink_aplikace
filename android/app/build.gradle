@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'cz.acusti.denik'
+    compileSdk 34
+    defaultConfig {
+        applicationId "cz.acusti.denik"
+        minSdk 24
+        targetSdk 34
+        // Při každé nové verzi APK zvyš versionCode o 1 (jinak se nemusí nainstalovat přes starou).
+        versionCode 1
+        versionName "1.0"
+    }
+    // Pevný podpisový klíč: každé sestavení má stejný podpis, takže jde APK aktualizovat přes starší verzi.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes { release { minifyEnabled false } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

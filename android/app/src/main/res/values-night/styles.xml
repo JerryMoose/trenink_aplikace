@@ -1,0 +1,9 @@
+<resources>
+    <!-- Tmavý vzhled (telefon v tmavém režimu) – aplikace pak sama přepne na tmavý motiv -->
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#111326</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#111326</item>
+        <item name="android:windowBackground">#111326</item>
+    </style>
+</resources>

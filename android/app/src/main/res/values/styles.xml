@@ -1,0 +1,9 @@
+<resources>
+    <!-- Světlý vzhled (telefon ve světlém režimu) -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#fff7ef</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#171a2b</item>
+        <item name="android:windowBackground">#fff7ef</item>
+    </style>
+</resources>
